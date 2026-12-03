@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>오룡마을한화 우리 아파트 생활안내 & 긴급 AS 연락망</title>
+  <meta name="theme-color" content="#1e40af">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="오룡마을 AS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     :root {
       --bg: #f8fafc;
@@ -575,6 +581,99 @@
       color: var(--text-muted);
       font-size: 14px;
     }
+  
+    .install-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .install-btn:active {
+      transform: scale(0.96);
+    }
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .install-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+    .install-modal-backdrop.open {
+      display: flex;
+    }
+    .install-modal {
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 380px;
+      width: 100%;
+      padding: 22px 20px 18px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+      text-align: left;
+    }
+    .install-modal h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+    .install-modal p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+    .install-modal-steps {
+      background: var(--primary-light);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+    .install-modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .install-modal-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .install-modal-btn.secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+    .install-modal-btn.primary {
+      background: var(--primary);
+      color: #ffffff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
   </style>
 </head>
 <body>
@@ -583,6 +682,7 @@
   <header>
     <div class="badge-row">
       <span class="badge">오룡마을 한화아파트 전용</span>
+      <button type="button" class="install-btn" id="btnInstallApp" onclick="triggerInstallApp()">📲 홈 화면에 추가</button>
     </div>
     <h1>우리 집 생활안내 & 긴급 AS</h1>
     <div class="subtitle">단지 가전·설비 AS부터 고촌읍 수리업체·증상별 병원·약국·분리수거까지 한 번에</div>
@@ -2219,5 +2319,101 @@
   filterCards();
 </script>
 
+
+<div class="install-modal-backdrop" id="installModal" onclick="if(event.target===this) closeInstallModal()">
+  <div class="install-modal">
+    <h3 id="installModalTitle">📲 홈 화면에 앱 추가</h3>
+    <p id="installModalDesc"></p>
+    <div class="install-modal-steps" id="installModalSteps"></div>
+    <div class="install-modal-actions">
+      <a class="install-modal-btn primary" id="installChromeLink" href="intent://doin7250-art.github.io/oryong-apt/#Intent;scheme=https;package=com.android.chrome;end" style="display:none;">크롬으로 열기</a>
+      <button type="button" class="install-modal-btn secondary" onclick="closeInstallModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let deferredInstallPrompt = null;
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+  (function checkStandalone() {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const btn = document.getElementById('btnInstallApp');
+    if (isStandalone && btn) {
+      btn.style.display = 'none';
+    }
+  })();
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    const btn = document.getElementById('btnInstallApp');
+    if (btn) btn.style.display = 'none';
+    showToast('홈 화면에 앱이 추가되었습니다!');
+  });
+
+  async function triggerInstallApp() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        showToast('홈 화면에 추가 중입니다...');
+      }
+      deferredInstallPrompt = null;
+      return;
+    }
+
+    const ua = navigator.userAgent || '';
+    const isKakao = /KAKAOTALK/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isAndroid = /Android/i.test(ua);
+
+    const modal = document.getElementById('installModal');
+    const title = document.getElementById('installModalTitle');
+    const desc = document.getElementById('installModalDesc');
+    const steps = document.getElementById('installModalSteps');
+    const chromeLink = document.getElementById('installChromeLink');
+
+    chromeLink.style.display = 'none';
+
+    if (isKakao && isAndroid) {
+      title.textContent = '📲 크롬에서 열면 바로 추가됩니다';
+      desc.textContent = '카카오톡 안에서는 홈 화면 추가가 제한되어 있어요. 아래 버튼을 눌러 크롬으로 여신 뒤 추가해 주세요.';
+      steps.innerHTML = '1. 아래 <b>[크롬으로 열기]</b> 버튼 누르기<br>2. 상단 <b>[📲 홈 화면에 추가]</b> 다시 누르기<br>※ 크롬이 없으면 오른쪽 아래 <b>⋮ → 다른 브라우저로 열기</b>';
+      chromeLink.style.display = 'inline-flex';
+    } else if (isKakao && isIOS) {
+      title.textContent = '📲 사파리(Safari)에서 추가해 주세요';
+      desc.textContent = '카카오톡 안에서는 홈 화면 추가가 제한됩니다.';
+      steps.innerHTML = '1. 오른쪽 아래 <b>⋮ (또는 공유)</b> → <b>Safari로 열기</b><br>2. 하단 <b>공유(□↑)</b> 버튼 누르기<br>3. <b>[홈 화면에 추가]</b> 선택';
+    } else if (isIOS) {
+      title.textContent = '📲 아이폰 홈 화면에 추가하기';
+      desc.textContent = '사파리 브라우저에서 2번만 누르면 앱처럼 추가됩니다.';
+      steps.innerHTML = '1. 화면 맨 아래 <b>공유(□↑)</b> 버튼 누르기<br>2. 아래로 내려 <b>[홈 화면에 추가]</b> 누르기<br>3. 오른쪽 위 <b>[추가]</b> 누르기';
+    } else if (isAndroid) {
+      title.textContent = '📲 안드로이드 홈 화면에 추가하기';
+      desc.textContent = '브라우저 메뉴에서 바로 추가하실 수 있어요.';
+      steps.innerHTML = '• <b>크롬</b>: 오른쪽 위 <b>⋮ → 홈 화면에 추가</b><br>• <b>삼성 인터넷</b>: 오른쪽 아래 <b>≡ → 현재 페이지 추가 → 홈 화면</b>';
+    } else {
+      title.textContent = '📲 홈 화면에 추가 안내';
+      desc.textContent = '모바일 브라우저(크롬·삼성인터넷·사파리)에서 여시면 홈 화면 바로가기를 만드실 수 있습니다.';
+      steps.innerHTML = '브라우저 메뉴의 <b>[홈 화면에 추가]</b> 또는 <b>[앱 설치]</b>를 선택해 주세요.';
+    }
+
+    modal.classList.add('open');
+  }
+
+  function closeInstallModal() {
+    document.getElementById('installModal').classList.remove('open');
+  }
+</script>
 </body>
 </html>
